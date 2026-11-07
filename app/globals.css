@@ -26,6 +26,7 @@
   --color-sand: var(--sand);
   --color-terracotta: var(--terracotta);
   --color-charcoal: var(--charcoal);
+  --color-ivory: var(--background);
 
   --font-serif: var(--font-cormorant);
   --font-sans: var(--font-dm-sans);
