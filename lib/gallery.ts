@@ -1,4 +1,5 @@
 import { AwsClient } from "aws4fetch";
+import { d1Query, readD1Env } from "@/lib/d1";
 
 // Server-only module: uses Cloudflare API credentials. Never import this from
 // a client component.
@@ -38,7 +39,6 @@ type GalleryEnv = {
   r2SecretAccessKey: string;
   r2Bucket: string;
 };
-
 export type PhotoRecord = {
   id: string;
   key: string;
@@ -56,28 +56,17 @@ export type PublicPhoto = {
 };
 
 function readEnv(): GalleryEnv | null {
-  const accountId = process.env.CLOUDFLARE_ACCOUNT_ID?.trim();
-  const apiToken = process.env.CLOUDFLARE_API_TOKEN?.trim();
-  const databaseId = process.env.CLOUDFLARE_D1_DATABASE_ID?.trim();
+  const d1 = readD1Env();
   const r2AccessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
   const r2SecretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
   const r2Bucket = process.env.R2_BUCKET?.trim();
 
-  if (
-    !accountId ||
-    !apiToken ||
-    !databaseId ||
-    !r2AccessKeyId ||
-    !r2SecretAccessKey ||
-    !r2Bucket
-  ) {
+  if (!d1 || !r2AccessKeyId || !r2SecretAccessKey || !r2Bucket) {
     return null;
   }
 
   return {
-    accountId,
-    apiToken,
-    databaseId,
+    ...d1,
     r2AccessKeyId,
     r2SecretAccessKey,
     r2Bucket,
@@ -105,40 +94,6 @@ function createR2Client(env: GalleryEnv) {
 
 function r2ObjectUrl(env: GalleryEnv, key: string) {
   return `https://${env.accountId}.r2.cloudflarestorage.com/${env.r2Bucket}/${key}`;
-}
-
-async function d1Query<T>(
-  env: GalleryEnv,
-  sql: string,
-  params: unknown[] = [],
-): Promise<T[]> {
-  const response = await fetch(
-    `https://api.cloudflare.com/client/v4/accounts/${env.accountId}/d1/database/${env.databaseId}/query`,
-    {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${env.apiToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ sql, params }),
-      cache: "no-store",
-    },
-  );
-
-  const payload = (await response.json().catch(() => null)) as {
-    success?: boolean;
-    errors?: { message?: string }[];
-    result?: { results?: T[] }[];
-  } | null;
-
-  if (!response.ok || !payload?.success) {
-    throw new Error(
-      payload?.errors?.[0]?.message ??
-        `D1 request failed with status ${response.status}.`,
-    );
-  }
-
-  return payload.result?.[0]?.results ?? [];
 }
 
 export async function listPhotos(): Promise<PhotoRecord[]> {
