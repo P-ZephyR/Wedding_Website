@@ -2,7 +2,7 @@ import BackgroundSlideshow from "../components/BackgroundSlideshow";
 
 export default function Home() {
   return (
-    <section className="relative flex min-h-[70vh] items-center justify-center overflow-hidden px-6">
+    <section className="relative flex min-h-[calc(110dvh-5rem)] items-center justify-center overflow-hidden px-6">
       <BackgroundSlideshow />
 
       <div className="relative z-10 text-center">

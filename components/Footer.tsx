@@ -1,4 +1,12 @@
+"use client";
+
+import { usePathname } from "next/navigation";
+
 export default function Footer() {
+  const pathname = usePathname();
+
+  if (pathname === "/") return null;
+
   return (
     <footer className="border-t border-sage-light bg-background/95">
       <div className="mx-auto max-w-7xl px-6 py-6 text-center">
